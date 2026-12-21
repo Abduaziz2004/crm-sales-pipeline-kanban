@@ -3,36 +3,57 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Savdo voronkasi — Kanban</title>
+    <meta name="description" content="Savdo jamoasi uchun Kanban doska: drag & drop voronka, oylik prognoz, reja bajarilishi va menejerlar reytingi." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📈</text></svg>" />
+    <title>PipelineIQ — savdo voronkasi va prognoz</title>
   </head>
   <body>
     <header class="top">
-      <div>
-        <h1>💼 Savdo voronkasi</h1>
-        <p id="summary"></p>
+      <div class="brand">
+        <span class="logo">📈</span>
+        <div>
+          <h1>PipelineIQ</h1>
+          <p><span id="scope">Butun jamoa</span> · <span id="cycle"></span>
+            <button id="clearFilter" class="link" hidden>× filtrni olib tashlash</button></p>
+        </div>
       </div>
       <div class="actions">
-        <input id="search" placeholder="🔍 Bitim yoki mijoz..." />
-        <button id="exportBtn" class="ghost">⬇ CSV</button>
-        <button id="addBtn" class="primary">+ Bitim qo'shish</button>
+        <input id="search" type="search" placeholder="Bitim yoki mijoz…  ( / )" aria-label="Qidiruv" />
+        <button id="exportBtn" class="ghost" title="Excel uchun CSV">⬇ CSV</button>
+        <button id="resetBtn" class="ghost" title="Demo ma'lumotlarni tiklash">↺</button>
+        <button id="addBtn" class="primary">+ Bitim <kbd>N</kbd></button>
       </div>
     </header>
 
-    <main id="board" class="board"></main>
+    <div class="layout">
+      <div class="main-col">
+        <section id="forecast" class="panel forecast" aria-live="polite"></section>
+        <p class="hint">Kartani sudrang yoki tanlab <kbd>←</kbd> <kbd>→</kbd> bosing · ikki marta bosish yoki <kbd>Enter</kbd> — tahrirlash</p>
+        <main id="board" class="board"></main>
+      </div>
+      <aside class="side">
+        <section id="team" class="panel"></section>
+        <section id="months" class="panel"></section>
+        <section id="attention" class="panel"></section>
+      </aside>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
 
     <!-- Yangi bitim / tahrirlash oynasi -->
-    <dialog id="dealDialog">
+    <dialog id="dealDialog" aria-labelledby="dialogTitle">
       <form id="dealForm" method="dialog">
         <h2 id="dialogTitle">Yangi bitim</h2>
-        <label>Bitim nomi <input name="title" required /></label>
-        <label>Mijoz <input name="client" required /></label>
-        <label>Summa (so'm) <input name="amount" type="number" min="0" required /></label>
-        <label>Ehtimollik (%) <input name="probability" type="number" min="0" max="100" value="50" /></label>
-        <label>Mas'ul menejer
-          <select name="owner">
-            <option>Dilnoza</option><option>Jasur</option><option>Kamola</option><option>Otabek</option>
-          </select>
-        </label>
+        <label>Bitim nomi <input name="title" required minlength="3" /></label>
+        <label>Mijoz <input name="client" required minlength="2" /></label>
+        <div class="row">
+          <label>Summa (so'm) <input name="amount" type="number" min="100000" step="100000" required /></label>
+          <label>Ehtimollik (%) <input name="probability" type="number" min="0" max="100" /></label>
+        </div>
+        <div class="row">
+          <label>Mas'ul menejer <select name="ownerId"></select></label>
+          <label>Yopilish sanasi <input name="expectedClose" type="date" required /></label>
+        </div>
         <div class="dialog-actions">
           <button type="button" id="deleteBtn" class="danger">O'chirish</button>
           <span></span>

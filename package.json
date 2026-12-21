@@ -1,16 +1,19 @@
 {
   "name": "crm-sales-pipeline-kanban",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Savdo voronkasi uchun drag & drop Kanban doska (TypeScript, framework'siz)",
+  "description": "PipelineIQ: savdo jamoasi uchun Kanban, oylik prognoz va reja bajarilishi (TypeScript, framework'siz)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "vitest": "^3.2.7"
   }
 }

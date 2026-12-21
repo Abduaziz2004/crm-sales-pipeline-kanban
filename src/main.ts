@@ -1,67 +1,90 @@
 // =============================================================
-// main.ts — Kanban doskani chizish va HTML5 Drag & Drop hodisalari
+// main.ts — ilova "yelimi": store'ga obuna bo'lib, ko'rinishlarni chizadi
+// va foydalanuvchi hodisalarini (drag & drop, klaviatura, forma) store'ga uzatadi.
 // =============================================================
 import './style.css';
-import { store } from './store';
-import { STAGES, STAGE_META, type Deal, type Stage } from './types';
-import { esc, exportCsv, forecast, short } from './utils';
+import { PipelineStore } from './store';
+import { STAGE_META, type BoardState, type Deal, type Stage } from './types';
+import { forecastByMonth, managerStats, avgSalesCycle } from './forecast';
+import { isoDate, addDays } from './dates';
+import { download, toCsv } from './utils';
+import { attentionHtml, boardHtml, forecastHtml, monthsHtml, teamHtml, type ViewCtx } from './views';
 
-const board = document.querySelector<HTMLElement>('#board')!;
-const summary = document.querySelector<HTMLElement>('#summary')!;
-const search = document.querySelector<HTMLInputElement>('#search')!;
-const dialog = document.querySelector<HTMLDialogElement>('#dealDialog')!;
-const form = document.querySelector<HTMLFormElement>('#dealForm')!;
-const deleteBtn = document.querySelector<HTMLButtonElement>('#deleteBtn')!;
+const store = new PipelineStore();
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
+const board = $('#board');
+const search = $<HTMLInputElement>('#search');
+const dialog = $<HTMLDialogElement>('#dealDialog');
+const form = $<HTMLFormElement>('#dealForm');
+const toast = $('#toast');
+
+/** Tanlangan menejer filtri (null — butun jamoa) */
+let ownerFilter: string | null = null;
 let editingId: string | null = null;
 
-/** Bitta bitim kartasining HTML'i */
-function cardHtml(d: Deal): string {
-  return `
-    <article class="deal" draggable="true" data-id="${d.id}">
-      <div class="deal-title">${esc(d.title)}</div>
-      <div class="deal-client">🏢 ${esc(d.client)}</div>
-      <div class="deal-foot">
-        <strong>${short(d.amount)} so'm</strong>
-        <span class="owner" title="Mas'ul">${esc(d.owner[0])}</span>
-      </div>
-      <div class="prob"><i style="width:${d.probability}%"></i></div>
-    </article>`;
+function ctx(state: BoardState): ViewCtx {
+  const today = new Date();
+  return { managers: state.managers, today, todayIso: isoDate(today) };
 }
 
-/** Butun doskani qayta chizish (bitimlar soni kichik bo'lgani uchun yetarlicha tez) */
-function render(deals: Deal[]): void {
+// ---------- Chizish ----------
+function render(state: BoardState): void {
+  const c = ctx(state);
   const q = search.value.trim().toLowerCase();
-  const visible = deals.filter((d) => `${d.title} ${d.client}`.toLowerCase().includes(q));
+  const scoped = ownerFilter ? state.deals.filter((d) => d.ownerId === ownerFilter) : state.deals;
+  const visible = scoped.filter((d) => `${d.title} ${d.client}`.toLowerCase().includes(q));
 
-  board.innerHTML = STAGES.map((stage) => {
-    const items = visible.filter((d) => d.stage === stage);
-    const total = items.reduce((s, d) => s + d.amount, 0);
-    const { label, color } = STAGE_META[stage];
-    return `
-      <section class="column" data-stage="${stage}" style="--c:${color}">
-        <header>
-          <span>${label} <em>${items.length}</em></span>
-          <small>${short(total)}</small>
-        </header>
-        <div class="dropzone">${items.map(cardHtml).join('') || '<p class="empty">Bitim yo\'q</p>'}</div>
-      </section>`;
-  }).join('');
+  // Prognoz filtrlangan menejer bo'yicha hisoblanadi (rejasi ham faqat uniki)
+  const scopeManagers = ownerFilter ? state.managers.filter((m) => m.id === ownerFilter) : state.managers;
+  const months = forecastByMonth(scoped, scopeManagers, c.today, 3);
 
-  const won = deals.filter((d) => d.stage === 'won').reduce((s, d) => s + d.amount, 0);
-  summary.textContent = `Jami ${deals.length} bitim · Yutilgan: ${short(won)} so'm · Prognoz: ${short(forecast(deals))} so'm`;
+  board.innerHTML = boardHtml(visible, c);
+  $('#forecast').innerHTML = forecastHtml(months[0]);
+  $('#months').innerHTML = monthsHtml(months);
+  $('#team').innerHTML = teamHtml(managerStats(state.deals, state.managers, c.today), ownerFilter);
+  $('#attention').innerHTML = attentionHtml(scoped, c);
+
+  const owner = state.managers.find((m) => m.id === ownerFilter);
+  $('#scope').textContent = owner ? `${owner.name} bitimlari` : 'Butun jamoa';
+  $('#clearFilter').hidden = !owner;
+  $('#cycle').textContent = `${scoped.length} bitim · o'rtacha savdo sikli ${avgSalesCycle(scoped)} kun`;
 }
 
-// ---------- Drag & Drop ----------
-// Hodisalarni har bir kartaga emas, doskaning o'ziga ulaymiz (event delegation)
+// ---------- Bildirishnoma (bekor qilish tugmasi bilan) ----------
+let toastTimer: number | undefined;
+function notify(text: string, undoable = true): void {
+  toast.innerHTML = `<span>${text}</span>${undoable ? '<button id="undoBtn">Bekor qilish</button>' : ''}`;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove('show'), 5000);
+}
+
+toast.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).id !== 'undoBtn') return;
+  store.undo();
+  toast.classList.remove('show');
+});
+
+function moveDeal(id: string, stage: Stage): void {
+  const deal = store.deal(id);
+  if (deal && store.move(id, stage)) {
+    notify(`«${deal.title}» → ${STAGE_META[stage].label}${stage === 'won' ? ' 🎉' : ''}`);
+  }
+}
+
+// ---------- Drag & Drop (event delegation: bitta tinglovchi butun doska uchun) ----------
 board.addEventListener('dragstart', (e) => {
   const card = (e.target as HTMLElement).closest<HTMLElement>('.deal');
   if (!card) return;
   e.dataTransfer!.setData('text/plain', card.dataset.id!);
+  e.dataTransfer!.effectAllowed = 'move';
   card.classList.add('dragging');
 });
 
-board.addEventListener('dragend', (e) => (e.target as HTMLElement).classList.remove('dragging'));
+board.addEventListener('dragend', () => {
+  board.querySelectorAll('.dragging, .over').forEach((el) => el.classList.remove('dragging', 'over'));
+});
 
 board.addEventListener('dragover', (e) => {
   const col = (e.target as HTMLElement).closest<HTMLElement>('.column');
@@ -76,49 +99,113 @@ board.addEventListener('drop', (e) => {
   const col = (e.target as HTMLElement).closest<HTMLElement>('.column');
   col?.classList.remove('over');
   const id = e.dataTransfer!.getData('text/plain');
-  if (col && id) store.move(id, col.dataset.stage as Stage);
+  if (col && id) moveDeal(id, col.dataset.stage as Stage);
 });
 
-// ---------- Tahrirlash oynasi ----------
-function openDialog(deal?: Deal): void {
-  editingId = deal?.id ?? null;
-  form.reset();
-  document.querySelector('#dialogTitle')!.textContent = deal ? 'Bitimni tahrirlash' : 'Yangi bitim';
-  deleteBtn.hidden = !deal;
-  if (deal) {
-    for (const [k, v] of Object.entries(deal)) {
-      const input = form.elements.namedItem(k) as HTMLInputElement | null;
-      if (input) input.value = String(v);
+// ---------- Klaviatura: ← → bosqichni o'zgartiradi, Enter tahrirlaydi ----------
+board.addEventListener('keydown', (e) => {
+  const card = (e.target as HTMLElement).closest<HTMLElement>('.deal');
+  if (!card) return;
+  const id = card.dataset.id!;
+  if (e.key === 'Enter') openDialog(store.deal(id));
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault();
+    const before = store.deal(id)?.stage;
+    if (store.shift(id, e.key === 'ArrowRight' ? 1 : -1)) {
+      const now = store.deal(id)!;
+      notify(`«${now.title}»: ${STAGE_META[before!].label} → ${STAGE_META[now.stage].label}`);
+      board.querySelector<HTMLElement>(`.deal[data-id="${CSS.escape(id)}"]`)?.focus();
     }
   }
-  dialog.showModal();
-}
+});
 
 board.addEventListener('dblclick', (e) => {
   const card = (e.target as HTMLElement).closest<HTMLElement>('.deal');
-  if (card) openDialog(store.get(card.dataset.id!));
+  if (card) openDialog(store.deal(card.dataset.id!));
 });
+
+// ---------- Jamoa filtri va "diqqat talab" ro'yxati ----------
+$('#team').addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-owner]');
+  if (!btn) return;
+  ownerFilter = ownerFilter === btn.dataset.owner ? null : btn.dataset.owner!;
+  render(store.snapshot);
+});
+
+$('#clearFilter').addEventListener('click', () => {
+  ownerFilter = null;
+  render(store.snapshot);
+});
+
+$('#attention').addEventListener('click', (e) => {
+  const li = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+  if (li) openDialog(store.deal(li.dataset.id!));
+});
+
+// ---------- Bitim oynasi (yaratish / tahrirlash) ----------
+const field = <T extends HTMLInputElement | HTMLSelectElement>(name: string) => form.elements.namedItem(name) as T;
+
+function openDialog(deal?: Deal): void {
+  editingId = deal?.id ?? null;
+  form.reset();
+  $('#dialogTitle').textContent = deal ? 'Bitimni tahrirlash' : 'Yangi bitim';
+  $('#deleteBtn').hidden = !deal;
+  field<HTMLSelectElement>('ownerId').innerHTML = store.snapshot.managers
+    .map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+
+  const d = deal ?? {
+    title: '', client: '', amount: '', ownerId: ownerFilter ?? store.snapshot.managers[0].id,
+    expectedClose: isoDate(addDays(new Date(), 30)), probability: undefined,
+  };
+  field('title').value = d.title;
+  field('client').value = d.client;
+  field('amount').value = String(d.amount);
+  field('ownerId').value = d.ownerId;
+  field('expectedClose').value = d.expectedClose;
+  field('probability').value = d.probability === undefined ? '' : String(d.probability);
+  field<HTMLInputElement>('probability').placeholder = `bosqich bo'yicha: ${STAGE_META[deal?.stage ?? 'new'].probability}%`;
+  dialog.showModal();
+}
 
 dialog.addEventListener('close', () => {
   if (dialog.returnValue !== 'save') return;
   const f = new FormData(form);
-  store.upsert({
+  const p = String(f.get('probability'));
+  const saved = store.upsert({
     id: editingId ?? undefined,
-    title: String(f.get('title')),
-    client: String(f.get('client')),
+    title: String(f.get('title')).trim(),
+    client: String(f.get('client')).trim(),
     amount: Number(f.get('amount')),
-    probability: Number(f.get('probability')),
-    owner: String(f.get('owner')),
+    ownerId: String(f.get('ownerId')),
+    expectedClose: String(f.get('expectedClose')),
+    probability: p === '' ? undefined : Number(p),
   });
+  notify(editingId ? `«${saved.title}» yangilandi` : `«${saved.title}» qo'shildi`, false);
 });
 
-deleteBtn.addEventListener('click', () => {
-  if (editingId && confirm('Bitimni o\'chirasizmi?')) store.remove(editingId);
+$('#deleteBtn').addEventListener('click', () => {
+  const deal = editingId ? store.deal(editingId) : undefined;
   dialog.close();
+  if (!deal) return;
+  store.remove(deal.id);
+  notify(`«${deal.title}» o'chirildi`);
 });
 
-document.querySelector('#addBtn')!.addEventListener('click', () => openDialog());
-document.querySelector('#exportBtn')!.addEventListener('click', () => exportCsv(store.all()));
-search.addEventListener('input', () => render(store.all()));
+// ---------- Yuqori panel ----------
+$('#addBtn').addEventListener('click', () => openDialog());
+$('#exportBtn').addEventListener('click', () =>
+  download(`bitimlar-${isoDate(new Date())}.csv`, toCsv(store.snapshot.deals, store.snapshot.managers))
+);
+$('#resetBtn').addEventListener('click', () => {
+  if (confirm("Demo ma'lumotlar tiklansinmi? Barcha o'zgarishlar o'chadi.")) store.reset();
+});
+search.addEventListener('input', () => render(store.snapshot));
+
+// "/" — qidiruvga o'tish, "n" — yangi bitim (dialog yopiq bo'lsa)
+document.addEventListener('keydown', (e) => {
+  if (dialog.open || (e.target as HTMLElement).matches('input, select, textarea')) return;
+  if (e.key === '/') { e.preventDefault(); search.focus(); }
+  if (e.key === 'n') { e.preventDefault(); openDialog(); }
+});
 
 store.subscribe(render);

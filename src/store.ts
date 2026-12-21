@@ -1,75 +1,119 @@
 // =============================================================
-// store.ts — Holat (state) boshqaruvi
-// Oddiy "observer" pattern: o'zgarish bo'lsa obunachilar xabardor qilinadi.
-// Ma'lumotlar localStorage'da saqlanadi — sahifa yangilansa ham yo'qolmaydi.
+// store.ts — holat boshqaruvi (Observer pattern)
+//  * har bir o'zgarish obunachilarga xabar qilinadi va saqlanadi
+//  * bosqich o'zgarishi tarixga yoziladi (tahlil uchun)
+//  * oxirgi ko'chirishni bekor qilish (undo) imkoniyati
+// Storage tashqaridan beriladi — testlarda xotiradagi ombor ishlatiladi.
 // =============================================================
-import type { Deal, Stage } from './types';
+import { STAGES, type BoardState, type Deal, type Stage } from './types';
+import { seedState } from './seed';
 
-const KEY = 'crm-kanban-deals';
-type Listener = (deals: Deal[]) => void;
+type Listener = (state: BoardState) => void;
+export type DealInput = Pick<Deal, 'title' | 'client' | 'amount' | 'ownerId' | 'expectedClose'> &
+  Partial<Pick<Deal, 'id' | 'probability' | 'stage'>>;
 
-const seed: Deal[] = [
-  { id: 'd1', title: 'CRM joriy qilish', client: 'Korzinka', amount: 32_000_000, probability: 60, owner: 'Dilnoza', stage: 'negotiation', updatedAt: Date.now() },
-  { id: 'd2', title: 'Telegram bot', client: 'Uzum Market', amount: 7_500_000, probability: 30, owner: 'Jasur', stage: 'qualified', updatedAt: Date.now() },
-  { id: 'd3', title: 'Korporativ sayt', client: 'Artel', amount: 25_000_000, probability: 100, owner: 'Kamola', stage: 'won', updatedAt: Date.now() },
-  { id: 'd4', title: 'Kassa integratsiyasi', client: 'Texnomart', amount: 18_000_000, probability: 45, owner: 'Otabek', stage: 'proposal', updatedAt: Date.now() },
-  { id: 'd5', title: 'Mobil ilova', client: 'Click', amount: 60_000_000, probability: 10, owner: 'Dilnoza', stage: 'new', updatedAt: Date.now() },
-  { id: 'd6', title: 'SMS tarqatma', client: 'Beeline', amount: 4_000_000, probability: 20, owner: 'Jasur', stage: 'new', updatedAt: Date.now() },
-];
+export const STORAGE_KEY = 'crm-pipeline-v2';
 
-class DealStore {
-  private deals: Deal[];
+export class PipelineStore {
+  private state: BoardState;
   private listeners = new Set<Listener>();
+  /** Bekor qilish uchun oxirgi holat nusxasi */
+  private undoSnapshot: BoardState | null = null;
 
-  constructor() {
-    const saved = localStorage.getItem(KEY);
-    this.deals = saved ? (JSON.parse(saved) as Deal[]) : seed;
+  constructor(
+    private storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+    private now: () => Date = () => new Date()
+  ) {
+    const saved = storage.getItem(STORAGE_KEY);
+    this.state = saved ? (JSON.parse(saved) as BoardState) : seedState(now());
   }
 
-  all(): Deal[] {
-    return this.deals;
+  get snapshot(): BoardState {
+    return this.state;
   }
 
-  get(id: string): Deal | undefined {
-    return this.deals.find((d) => d.id === id);
+  deal(id: string): Deal | undefined {
+    return this.state.deals.find((d) => d.id === id);
   }
 
-  /** Yangi bitim qo'shish yoki mavjudini yangilash */
-  upsert(data: Omit<Deal, 'id' | 'updatedAt' | 'stage'> & { id?: string; stage?: Stage }): void {
-    if (data.id && this.get(data.id)) {
-      this.deals = this.deals.map((d) => (d.id === data.id ? { ...d, ...data, updatedAt: Date.now() } as Deal : d));
+  subscribe(fn: Listener): () => void {
+    this.listeners.add(fn);
+    fn(this.state);
+    return () => this.listeners.delete(fn);
+  }
+
+  /** Yangi bitim yaratish yoki mavjudini yangilash */
+  upsert(input: DealInput): Deal {
+    const at = this.now().toISOString();
+    const existing = input.id ? this.deal(input.id) : undefined;
+    let saved: Deal;
+
+    if (existing) {
+      saved = { ...existing, ...input, id: existing.id };
+      this.state = { ...this.state, deals: this.state.deals.map((d) => (d.id === existing.id ? saved : d)) };
     } else {
-      this.deals.push({ ...data, id: crypto.randomUUID(), stage: data.stage ?? 'new', updatedAt: Date.now() });
+      const stage = input.stage ?? 'new';
+      saved = { ...input, id: crypto.randomUUID(), stage, createdAt: at, history: [{ stage, at }] };
+      this.state = { ...this.state, deals: [...this.state.deals, saved] };
     }
     this.commit();
+    return saved;
   }
 
-  /** Drag & drop natijasida bitimni boshqa bosqichga ko'chirish */
-  move(id: string, stage: Stage): void {
-    const deal = this.get(id);
-    if (!deal || deal.stage === stage) return;
-    deal.stage = stage;
-    // Yutilgan bitim ehtimoli 100%, yo'qotilgani 0%
-    if (stage === 'won') deal.probability = 100;
-    if (stage === 'lost') deal.probability = 0;
-    deal.updatedAt = Date.now();
+  /**
+   * Bitimni boshqa bosqichga o'tkazish.
+   * Qo'lda berilgan ehtimollik bosqich o'zgarganda tozalanadi — yangi bosqichniki ishlaydi.
+   */
+  move(id: string, stage: Stage): boolean {
+    const deal = this.deal(id);
+    if (!deal || deal.stage === stage) return false;
+
+    this.undoSnapshot = structuredClone(this.state);
+    const updated: Deal = {
+      ...deal,
+      stage,
+      probability: undefined,
+      history: [...deal.history, { stage, at: this.now().toISOString() }],
+    };
+    this.state = { ...this.state, deals: this.state.deals.map((d) => (d.id === id ? updated : d)) };
     this.commit();
+    return true;
+  }
+
+  /** Klaviatura uchun: bitimni chapga (-1) yoki o'ngga (+1) siljitish */
+  shift(id: string, dir: -1 | 1): boolean {
+    const deal = this.deal(id);
+    if (!deal) return false;
+    const next = STAGES[STAGES.indexOf(deal.stage) + dir];
+    return next ? this.move(id, next) : false;
   }
 
   remove(id: string): void {
-    this.deals = this.deals.filter((d) => d.id !== id);
+    this.undoSnapshot = structuredClone(this.state);
+    this.state = { ...this.state, deals: this.state.deals.filter((d) => d.id !== id) };
     this.commit();
   }
 
-  subscribe(fn: Listener): void {
-    this.listeners.add(fn);
-    fn(this.deals);
+  get canUndo(): boolean {
+    return this.undoSnapshot !== null;
+  }
+
+  undo(): void {
+    if (!this.undoSnapshot) return;
+    this.state = this.undoSnapshot;
+    this.undoSnapshot = null;
+    this.commit();
+  }
+
+  /** Demo ma'lumotlarga qaytish */
+  reset(): void {
+    this.state = seedState(this.now());
+    this.undoSnapshot = null;
+    this.commit();
   }
 
   private commit(): void {
-    localStorage.setItem(KEY, JSON.stringify(this.deals));
-    this.listeners.forEach((fn) => fn(this.deals));
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+    this.listeners.forEach((fn) => fn(this.state));
   }
 }
-
-export const store = new DealStore();

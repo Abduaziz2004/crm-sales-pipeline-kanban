@@ -1,40 +1,171 @@
-/* Kanban doska uslublari */
+/* =============================================================
+   PipelineIQ — uslublar. Ranglar CSS o'zgaruvchilarida jamlangan.
+   ============================================================= */
+:root {
+  --bg: #f4f5f9; --panel: #fff; --line: #e6e8ef; --text: #0f172a; --muted: #64748b;
+  --brand: #4f46e5; --brand-soft: #eef2ff;
+  --green: #16a34a; --amber: #d97706; --red: #dc2626;
+  --radius: 14px; --shadow: 0 1px 2px rgba(15, 23, 42, .05);
+}
 * { box-sizing: border-box; }
-body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f1f5f9; color: #0f172a; }
+body { margin: 0; font-family: Inter, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+h1, h2, h3 { margin: 0; }
+kbd { font: 600 11px/1 ui-monospace, monospace; padding: 2px 5px; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 4px; background: #fff; color: var(--muted); }
+.primary kbd { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.35); color: #fff; }
 
-.top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 20px 28px; background: #fff; border-bottom: 1px solid #e2e8f0; }
-.top h1 { margin: 0; font-size: 22px; }
-.top p { margin: 4px 0 0; color: #64748b; font-size: 14px; }
-.actions { display: flex; gap: 8px; }
-input, select { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
-button { padding: 9px 16px; border-radius: 8px; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-.primary { background: #4f46e5; color: #fff; }
-.ghost { background: #e2e8f0; }
+input, select { padding: 9px 12px; border: 1px solid #d5d9e3; border-radius: 9px; font: inherit; background: #fff; color: inherit; }
+input:focus, select:focus { outline: 2px solid var(--brand); outline-offset: -1px; }
+button { padding: 9px 14px; border-radius: 9px; border: 0; font: inherit; font-weight: 600; cursor: pointer; color: inherit; }
+.primary { background: var(--brand); color: #fff; }
+.primary:hover { background: #4338ca; }
+.ghost { background: #eceef4; }
+.ghost:hover { background: #e1e4ec; }
 .danger { background: #fee2e2; color: #b91c1c; }
+.link { background: none; padding: 0 4px; color: var(--brand); font-weight: 600; }
 
-/* Gorizontal aylantiriladigan ustunlar */
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 14px; padding: 20px 28px; overflow-x: auto; min-height: calc(100vh - 90px); }
-.column { background: #e2e8f0; border-radius: 14px; display: flex; flex-direction: column; border-top: 4px solid var(--c); transition: background .15s; }
-.column.over { background: #c7d2fe; }
-.column header { display: flex; justify-content: space-between; padding: 12px 14px; font-weight: 700; font-size: 14px; }
-.column header em { font-style: normal; background: #fff; border-radius: 999px; padding: 0 8px; margin-left: 4px; font-size: 12px; }
-.column header small { color: #475569; }
-.dropzone { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.empty { color: #94a3b8; text-align: center; font-size: 13px; }
+/* ---------- Yuqori panel ---------- */
+.top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 24px; background: #0f172a; color: #fff; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 40px; height: 40px; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, #6366f1, #22c55e); border-radius: 11px; }
+.top h1 { font-size: 19px; letter-spacing: -.2px; }
+.top p { margin: 2px 0 0; color: #94a3b8; font-size: 13px; }
+.top .link { color: #a5b4fc; }
+.actions { display: flex; gap: 8px; }
+.actions input { width: 240px; background: #1e293b; border-color: #334155; color: #fff; }
+.actions .ghost { background: #1e293b; color: #e2e8f0; }
+.actions .ghost:hover { background: #334155; }
 
-.deal { background: #fff; border-radius: 10px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); cursor: grab; transition: transform .1s, box-shadow .1s; }
-.deal:hover { box-shadow: 0 6px 16px rgba(0,0,0,.08); transform: translateY(-1px); }
-.deal.dragging { opacity: .4; }
-.deal-title { font-weight: 700; }
-.deal-client { color: #64748b; font-size: 13px; margin: 4px 0 10px; }
-.deal-foot { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
-.owner { width: 26px; height: 26px; border-radius: 50%; background: #4f46e5; color: #fff; display: grid; place-items: center; font-size: 12px; }
-.prob { height: 4px; background: #e2e8f0; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+/* ---------- Asosiy joylashuv ---------- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; padding: 18px 24px; align-items: start; }
+.main-col { min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 18px; }
+.side h3 { font-size: 14px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 6px; }
+.side h3 small { color: var(--muted); font-weight: 500; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 14px 2px 10px; }
+
+/* ---------- Prognoz ---------- */
+.fc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.fc-head h2 { font-size: 17px; }
+.fc-head p { margin: 4px 0 0; color: var(--muted); }
+.fc-head b { color: var(--text); }
+.badge { padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+.badge-good { background: #dcfce7; color: #15803d; }
+.badge-warn { background: #fef3c7; color: #b45309; }
+.badge-bad { background: #fee2e2; color: #b91c1c; }
+.quota { display: flex; height: 10px; background: #eef0f5; border-radius: 99px; overflow: hidden; margin: 14px 0 16px; }
+.quota i { display: block; height: 100%; transition: width .4s; }
+.q-won { background: var(--green); }
+.q-weighted { background: repeating-linear-gradient(45deg, #818cf8 0 6px, #a5b4fc 6px 12px); }
+.fc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.metric { border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; display: flex; flex-direction: column; gap: 2px; border-left: 4px solid var(--mc); }
+.metric span { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.metric b { font-size: 21px; letter-spacing: -.3px; }
+.metric small { color: #94a3b8; font-size: 11.5px; }
+.m-won { --mc: var(--green); } .m-commit { --mc: #ec4899; } .m-weighted { --mc: #6366f1; } .m-best { --mc: #94a3b8; }
+
+/* ---------- Kanban doska ---------- */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(172px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.column { background: #eceef4; border-radius: var(--radius); display: flex; flex-direction: column; min-height: 420px; transition: background .15s, box-shadow .15s; }
+.column.over { background: var(--brand-soft); box-shadow: inset 0 0 0 2px #a5b4fc; }
+.column header { padding: 12px 12px 10px; }
+.col-title { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+.col-title i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.col-title em { font-style: normal; background: #fff; border-radius: 99px; padding: 1px 8px; font-size: 11.5px; color: var(--muted); }
+.col-sum { margin-top: 3px; font-weight: 700; color: #334155; font-size: 13px; }
+.col-sum small { color: var(--muted); font-weight: 500; }
+.dropzone { padding: 0 8px 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.empty { color: #94a3b8; text-align: center; font-size: 12.5px; border: 2px dashed #d5d9e3; border-radius: 10px; padding: 18px 6px; margin: 0; }
+
+.deal { background: #fff; border-radius: 11px; padding: 11px 12px; box-shadow: var(--shadow); border: 1px solid #e9ebf1; border-top: 3px solid var(--c); cursor: grab; transition: transform .12s, box-shadow .12s; }
+.deal:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, .09); transform: translateY(-1px); }
+.deal:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.deal.dragging { opacity: .35; }
+.deal.is-stale { background: linear-gradient(#fff, #fff) padding-box, #fffbeb; }
+.deal-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.deal-title { font-weight: 700; line-height: 1.3; }
+.deal-client { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.deal-amount { font-weight: 800; font-size: 15px; margin-top: 8px; }
+.prob { height: 4px; background: #eef0f5; border-radius: 4px; margin-top: 7px; overflow: hidden; }
 .prob i { display: block; height: 100%; background: var(--c); }
+.deal-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.chip { font-size: 11.5px; padding: 2px 7px; border-radius: 6px; background: #f1f3f7; color: #475569; white-space: nowrap; }
+.chip-red { background: #fee2e2; color: #b91c1c; font-weight: 600; }
+.chip-amber { background: #fef3c7; color: #b45309; font-weight: 600; }
+.chip-p { margin-left: auto; background: transparent; font-weight: 700; color: #334155; }
 
-dialog { border: 0; border-radius: 16px; padding: 24px; width: min(420px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
-dialog::backdrop { background: rgba(15, 23, 42, .5); }
-dialog h2 { margin-top: 0; }
-dialog label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
-.dialog-actions { display: flex; gap: 8px; }
+.avatar { flex: none; width: var(--s); height: var(--s); border-radius: 50%; background: var(--a); color: #fff; display: grid; place-items: center; font-size: calc(var(--s) * .4); font-weight: 700; }
+
+/* ---------- Jamoa reytingi ---------- */
+.team { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.member { width: 100%; display: flex; align-items: center; gap: 10px; background: none; padding: 8px; text-align: left; font-weight: 400; border-radius: 10px; }
+.member:hover { background: #f5f6fa; }
+.member.active { background: var(--brand-soft); box-shadow: inset 0 0 0 1px #c7d2fe; }
+.rank { width: 14px; color: #94a3b8; font-weight: 700; font-size: 12px; }
+.m-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.m-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-name .warn { font-style: normal; font-size: 11px; color: var(--amber); font-weight: 700; }
+.m-bar { height: 6px; background: #eef0f5; border-radius: 99px; overflow: hidden; }
+.m-bar i { display: block; height: 100%; background: var(--a); border-radius: 99px; }
+.m-sub { color: var(--muted); font-size: 11.5px; }
+.m-pct { font-weight: 800; font-size: 15px; text-align: right; }
+.m-pct small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.m-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 3 oylik grafik ---------- */
+.months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mcol { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mbar { position: relative; width: 44px; height: 110px; display: flex; align-items: flex-end; justify-content: center; }
+.mbar i { position: absolute; bottom: 0; width: 100%; border-radius: 6px 6px 2px 2px; }
+.mb-best { background: #e0e7ff; }
+.mb-exp { background: #6366f1; }
+.mb-quota { height: 0; border-top: 2px dashed var(--red); width: 130% !important; border-radius: 0 !important; }
+.mcol b { font-size: 13px; }
+.mcol span { color: var(--muted); font-size: 12px; }
+.legend { display: flex; gap: 12px; justify-content: center; margin-top: 10px; color: var(--muted); font-size: 11.5px; }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.lg-exp { background: #6366f1; } .lg-best { background: #e0e7ff; } .lg-quota { border-top: 2px dashed var(--red); height: 0 !important; border-radius: 0 !important; }
+
+/* ---------- Diqqat talab ---------- */
+.attention { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.attention li { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 8px 9px; border-radius: 9px; cursor: pointer; }
+.attention li:hover, .attention li:focus-visible { background: #fffbeb; outline: none; }
+.attention b { font-weight: 600; }
+.attention span { grid-column: 1; color: var(--amber); font-size: 12px; }
+.attention em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-weight: 700; }
+.ok { color: var(--green); margin: 0; }
+
+/* ---------- Bildirishnoma ---------- */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; visibility: hidden; display: flex; align-items: center; gap: 14px; background: #0f172a; color: #fff; padding: 10px 12px 10px 18px; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); transition: transform .25s, opacity .25s, visibility .25s; z-index: 10; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+.toast button { background: #334155; color: #fff; padding: 6px 12px; }
+
+/* ---------- Dialog ---------- */
+dialog { border: 0; border-radius: 16px; padding: 24px; width: min(480px, 94vw); box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(15, 23, 42, .55); backdrop-filter: blur(2px); }
+dialog h2 { margin-bottom: 16px; font-size: 18px; }
+dialog label { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 13px; font-weight: 600; flex: 1; }
+dialog .row { display: flex; gap: 12px; }
+.dialog-actions { display: flex; gap: 8px; margin-top: 6px; }
 .dialog-actions span { flex: 1; }
+
+/* ---------- Moslashuv ---------- */
+@media (max-width: 1180px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; display: grid; grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 760px) {
+  .top { padding: 12px 14px; }
+  .actions { width: 100%; }
+  .actions kbd { display: none; }
+  .layout, .side { grid-template-columns: minmax(0, 1fr); }
+  .actions input { flex: 1; width: auto; }
+  .layout { padding: 12px; }
+  .fc-grid { grid-template-columns: 1fr 1fr; }
+  .side { grid-template-columns: 1fr; }
+  .hint { display: none; }
+  .board { grid-auto-columns: 78%; scroll-snap-type: x mandatory; }
+  .column { scroll-snap-align: start; }
+  dialog .row { flex-direction: column; gap: 0; }
+}
