@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Savdo voronkasi — Kanban</title>
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>💼 Savdo voronkasi</h1>
+        <p id="summary"></p>
+      </div>
+      <div class="actions">
+        <input id="search" placeholder="🔍 Bitim yoki mijoz..." />
+        <button id="exportBtn" class="ghost">⬇ CSV</button>
+        <button id="addBtn" class="primary">+ Bitim qo'shish</button>
+      </div>
+    </header>
+
+    <main id="board" class="board"></main>
+
+    <!-- Yangi bitim / tahrirlash oynasi -->
+    <dialog id="dealDialog">
+      <form id="dealForm" method="dialog">
+        <h2 id="dialogTitle">Yangi bitim</h2>
+        <label>Bitim nomi <input name="title" required /></label>
+        <label>Mijoz <input name="client" required /></label>
+        <label>Summa (so'm) <input name="amount" type="number" min="0" required /></label>
+        <label>Ehtimollik (%) <input name="probability" type="number" min="0" max="100" value="50" /></label>
+        <label>Mas'ul menejer
+          <select name="owner">
+            <option>Dilnoza</option><option>Jasur</option><option>Kamola</option><option>Otabek</option>
+          </select>
+        </label>
+        <div class="dialog-actions">
+          <button type="button" id="deleteBtn" class="danger">O'chirish</button>
+          <span></span>
+          <button value="cancel" formnovalidate class="ghost">Bekor qilish</button>
+          <button value="save" class="primary">Saqlash</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "crm-sales-pipeline-kanban",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Savdo voronkasi uchun drag & drop Kanban doska (TypeScript, framework'siz)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

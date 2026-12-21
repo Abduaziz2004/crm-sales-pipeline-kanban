@@ -1,0 +1,40 @@
+/* Kanban doska uslublari */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #f1f5f9; color: #0f172a; }
+
+.top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 20px 28px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+.top h1 { margin: 0; font-size: 22px; }
+.top p { margin: 4px 0 0; color: #64748b; font-size: 14px; }
+.actions { display: flex; gap: 8px; }
+input, select { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+button { padding: 9px 16px; border-radius: 8px; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.primary { background: #4f46e5; color: #fff; }
+.ghost { background: #e2e8f0; }
+.danger { background: #fee2e2; color: #b91c1c; }
+
+/* Gorizontal aylantiriladigan ustunlar */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 14px; padding: 20px 28px; overflow-x: auto; min-height: calc(100vh - 90px); }
+.column { background: #e2e8f0; border-radius: 14px; display: flex; flex-direction: column; border-top: 4px solid var(--c); transition: background .15s; }
+.column.over { background: #c7d2fe; }
+.column header { display: flex; justify-content: space-between; padding: 12px 14px; font-weight: 700; font-size: 14px; }
+.column header em { font-style: normal; background: #fff; border-radius: 999px; padding: 0 8px; margin-left: 4px; font-size: 12px; }
+.column header small { color: #475569; }
+.dropzone { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.empty { color: #94a3b8; text-align: center; font-size: 13px; }
+
+.deal { background: #fff; border-radius: 10px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); cursor: grab; transition: transform .1s, box-shadow .1s; }
+.deal:hover { box-shadow: 0 6px 16px rgba(0,0,0,.08); transform: translateY(-1px); }
+.deal.dragging { opacity: .4; }
+.deal-title { font-weight: 700; }
+.deal-client { color: #64748b; font-size: 13px; margin: 4px 0 10px; }
+.deal-foot { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.owner { width: 26px; height: 26px; border-radius: 50%; background: #4f46e5; color: #fff; display: grid; place-items: center; font-size: 12px; }
+.prob { height: 4px; background: #e2e8f0; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+.prob i { display: block; height: 100%; background: var(--c); }
+
+dialog { border: 0; border-radius: 16px; padding: 24px; width: min(420px, 92vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(15, 23, 42, .5); }
+dialog h2 { margin-top: 0; }
+dialog label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+.dialog-actions { display: flex; gap: 8px; }
+.dialog-actions span { flex: 1; }
