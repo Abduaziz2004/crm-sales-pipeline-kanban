@@ -160,7 +160,7 @@ dialog .row { display: flex; gap: 12px; }
   .actions { width: 100%; }
   .actions kbd { display: none; }
   .layout, .side { grid-template-columns: minmax(0, 1fr); }
-  .actions input { flex: 1; width: auto; }
+  .actions input { flex: 1; width: auto; min-width: 0; }
   .layout { padding: 12px; }
   .fc-grid { grid-template-columns: 1fr 1fr; }
   .side { grid-template-columns: 1fr; }
